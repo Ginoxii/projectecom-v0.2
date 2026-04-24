@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - EcomSolutions</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/composents.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar"></aside>
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h3 class="topbar-title">Dashboard</h3>
+        <p class="topbar-subtitle">Vue d'ensemble de votre activité</p>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" id="notif-btn" style="position:relative" title="Notifications">
+          🔔<span class="notif-dot"></span>
+        </button>
+        <button class="topbar-btn" title="Aide" onclick="window.location='/help.html'">❓</button>
+        <button class="topbar-btn topbar-avatar" id="user-avatar-btn" title="Déconnexion" onclick="logout()"></button>
+      </div>
+    </header>
+    <div class="page-container">
+      <!-- PAGE HEADER -->
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Dashboard</h1>
+          <p>Vue d'ensemble de votre activité e-commerce</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" onclick="window.location='/reports.html'">📊 Rapports</button>
+          <button class="btn btn-primary" onclick="exportDashboard()">📥 Exporter</button>
+        </div>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="grid grid-4 mb-24" id="kpi-grid">
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Revenus</span><div class="kpi-icon-wrap">💰</div></div><div class="kpi-value" id="kpi-rev">—</div><div class="kpi-footer"><span class="kpi-trend up" id="kpi-rev-t">—</span><span class="kpi-period">Ce mois</span></div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Commandes</span><div class="kpi-icon-wrap">📦</div></div><div class="kpi-value" id="kpi-ord">—</div><div class="kpi-footer"><span class="kpi-trend up" id="kpi-ord-t">—</span><span class="kpi-period">Ce mois</span></div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Clients</span><div class="kpi-icon-wrap">👥</div></div><div class="kpi-value" id="kpi-cli">—</div><div class="kpi-footer"><span class="kpi-trend up" id="kpi-cli-t">—</span><span class="kpi-period">Ce mois</span></div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Taux Conv.</span><div class="kpi-icon-wrap">📈</div></div><div class="kpi-value" id="kpi-cvr">—</div><div class="kpi-footer"><span class="kpi-trend" id="kpi-cvr-t">—</span><span class="kpi-period">Ce mois</span></div></div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="grid grid-2 mb-24">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📈 Revenus (30 jours)</h3>
+            <div class="tabs">
+              <button class="tab active" onclick="setChartPeriod('day',this)">Jour</button>
+              <button class="tab" onclick="setChartPeriod('week',this)">Semaine</button>
+              <button class="tab" onclick="setChartPeriod('month',this)">Mois</button>
+            </div>
+          </div>
+          <div style="height:220px"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">🥧 Sources de trafic</h3></div>
+          <div style="height:220px;display:flex;align-items:center;justify-content:center"><canvas id="sourceChart" style="max-height:200px"></canvas></div>
+        </div>
+      </div>
+
+      <!-- RECENT ORDERS + GOALS -->
+      <div class="grid grid-2 mb-24">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📦 Commandes récentes</h3>
+            <a href="/orders.html" class="btn btn-sm btn-secondary">Voir tout</a>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Commande</th><th>Client</th><th>Montant</th><th>Statut</th></tr></thead>
+              <tbody id="recent-orders">
+                <tr><td colspan="4" style="text-align:center;padding:20px"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">🎯 Objectifs du mois</h3></div>
+          <div style="padding:8px 0" id="goals-container">
+            <div class="stat-row"><span class="stat-label">Revenus</span><span class="stat-value" id="g-rev-label">—</span></div>
+            <div class="progress-wrap mt-8 mb-16"><div class="progress"><div class="progress-bar progress-blue" id="g-rev" style="width:0%"></div></div></div>
+            <div class="stat-row"><span class="stat-label">Commandes</span><span class="stat-value" id="g-ord-label">—</span></div>
+            <div class="progress-wrap mt-8 mb-16"><div class="progress"><div class="progress-bar progress-green" id="g-ord" style="width:0%"></div></div></div>
+            <div class="stat-row"><span class="stat-label">Clients</span><span class="stat-value" id="g-cli-label">—</span></div>
+            <div class="progress-wrap mt-8"><div class="progress"><div class="progress-bar progress-orange" id="g-cli" style="width:0%"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVITY -->
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">📋 Activité récente</h3></div>
+        <div class="activity-list" id="activity-list">
+          <div class="activity-item"><div class="activity-icon" style="background:rgba(79,110,247,.15);color:#4f6ef7">📦</div><div class="activity-body"><div class="activity-title">Chargement...</div></div></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/sidebar.js"></script>
+<script src="/js/dashboard.js"></script>
+<script>
+  (function() {
+    const user = requireAuth();
+    if (!user) return;
+    const btn = document.getElementById('user-avatar-btn');
+    if (btn) btn.textContent = user.avatar;
+    initDashboard();
+  })();
+</script>
+</body>
+</html>
